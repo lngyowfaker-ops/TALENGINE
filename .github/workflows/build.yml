@@ -1,39 +1,87 @@
 
-name: Build APK
+name: Build TAL Chess Engine V6 APK
 
 on:
   push:
+    branches:
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   apk:
+    name: Build Android APK
     runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v4
+      # 1. Ambil source repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
+      # 2. Pastikan ZIP V6 tersedia
+      - name: Verify V6 source
+        run: |
+          ls -lah
+          test -f TAL_CHESS_ENGINE_V6_DUAL_SUGGESTION.zip
+
+      # 3. Ekstrak source V6
       - name: Extract V6 source
-        run: unzip -q TAL_CHESS_ENGINE_V6_DUAL_SUGGESTION.zip
+        run: |
+          unzip -q TAL_CHESS_ENGINE_V6_DUAL_SUGGESTION.zip
+          test -d TAL_CHESS_ENGINE
+          ls -lah TAL_CHESS_ENGINE
 
-      - uses: actions/setup-java@v4
+      # 4. Setup Java
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      # 5. Setup Android SDK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      # 6. Install Android NDK
+      - name: Install Android NDK
+        run: |
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> $GITHUB_ENV
+
+      # 7. Setup Gradle
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
 
+      # 8. Build Stockfish ARM64
       - name: Build Stockfish ARM64
-        run: ANDROID_NDK="$ANDROID_NDK_LATEST_HOME" bash scripts/build-stockfish-arm64.sh
         working-directory: TAL_CHESS_ENGINE
+        run: |
+          chmod +x scripts/build-stockfish-arm64.sh
+          bash scripts/build-stockfish-arm64.sh
 
-      - name: Build APK
-        run: gradle assembleDebug --stacktrace
+      # 9. Build APK
+      - name: Build Debug APK
         working-directory: TAL_CHESS_ENGINE
+        run: |
+          gradle assembleDebug --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      # 10. Verify APK
+      - name: Verify APK output
+        run: |
+          APK="TAL_CHESS_ENGINE/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          ls -lh "$APK"
+
+      # 11. Upload APK
+      - name: Upload TAL Chess V6 APK
+        uses: actions/upload-artifact@v4
         with:
-          name: tal-chess-apk-v6
+          name: TAL-CHESS-ENGINE-V6-APK
           path: TAL_CHESS_ENGINE/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
           
