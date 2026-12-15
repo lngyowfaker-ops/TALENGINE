@@ -1,23 +1,39 @@
+
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   apk:
     runs-on: ubuntu-24.04
+
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q TAL_CHESS_ENGINE_V2_fixed.zip
+
+      - name: Extract V6 source
+        run: unzip -q TAL_CHESS_ENGINE_V6_DUAL_SUGGESTION.zip
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - run: ANDROID_NDK="$ANDROID_NDK_LATEST_HOME" bash scripts/build-stockfish-arm64.sh
+
+      - name: Build Stockfish ARM64
+        run: ANDROID_NDK="$ANDROID_NDK_LATEST_HOME" bash scripts/build-stockfish-arm64.sh
         working-directory: TAL_CHESS_ENGINE
-      - run: gradle assembleDebug --stacktrace
+
+      - name: Build APK
+        run: gradle assembleDebug --stacktrace
         working-directory: TAL_CHESS_ENGINE
+
       - uses: actions/upload-artifact@v4
         with:
-          name: tal-chess-apk
+          name: tal-chess-apk-v6
           path: TAL_CHESS_ENGINE/app/build/outputs/apk/debug/app-debug.apk
+          
