@@ -33,6 +33,14 @@ jobs:
           test -d TAL_CHESS_ENGINE
           ls -lah TAL_CHESS_ENGINE
 
+      # 3.5 Patch Kotlin moveTime Long to Int
+      - name: Patch Kotlin moveTime type mismatch
+        run: |
+          FILE="$(find TAL_CHESS_ENGINE -name MainActivity.kt -print -quit)"
+          test -n "$FILE"
+          sed -i 's/moveTime\.toLong()/moveTime.toInt()/g' "$FILE"
+          grep -n 'moveTime.toInt()' "$FILE"
+
       # 4. Setup Java
       - name: Setup JDK 17
         uses: actions/setup-java@v4
